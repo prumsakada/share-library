@@ -1,7 +1,7 @@
 def call(){
     sh"""
     whoami
-    curl fconfig.me
+    curl ifconfig.me
     echo "Welcome to Jenkins Library"
     """
 }
