@@ -2,6 +2,9 @@
 pipeline {
     agent any
 
+    tools {
+        nodejs 'node-v22'
+    }
     environment{
         DH_IMAGE="reactjs-special"
         TAG="v1.0.${env.BUILD_NUMBER}"
@@ -12,10 +15,20 @@ pipeline {
     stages {
         stage('Git Checkout') {
             steps {
-                git 'https://github.com/prumsakada/reactjs-devop8-template.git'
+                git 'https://github.com/keoKAY/reactjs-devop8-template.git'
             }
         }
 
+        stage("OWSAP Dependency Check"){
+            steps{
+                sh "npm install "
+                script{
+                    dependenciesCheck(
+                        name: "${env.JOB_NAME}"
+                    )
+                }
+            }
+        }
         stage('Sonarqube Scan V2'){
              environment {
                 scannerHome= tool 'sonar-scanner' 
@@ -43,6 +56,9 @@ pipeline {
             } 
         } 
         stage("Wait for Quality Gate"){
+            when {
+                expression { true  }
+            }
             steps{
                 script{
                     def qg = waitForQualityGate()
@@ -64,15 +80,19 @@ pipeline {
         }
         stage('Build Image') {
                     steps {
-                        sh """
-                        docker build -t ${DH_IMAGE}:${TAG} -f prod.Dockerfile . 
-                        """
+                        script {
+                            def imageName = dockerBuild(
+                                imageName: "${DH_IMAGE}", 
+                                dockerfile: "demo.Dockerfile", 
+                                template: "react.Dockerfile"
+                            )
+                        }
                     }
                 
                 }
         stage("Push"){
             steps{
-                withCredentials([usernamePassword(credentialsId: 'DH_CREDENIAL', passwordVariable: 'PASS', usernameVariable: 'NAME')]) {
+                withCredentials([usernamePassword(credentialsId: 'DOCKERHUB', passwordVariable: 'PASS', usernameVariable: 'NAME')]) {
                 sh """
                     docker tag ${FULL_IMAGE} ${NAME}/${FULL_IMAGE}
                     docker login -u ${NAME} -p ${PASS}
