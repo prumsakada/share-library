@@ -3,7 +3,7 @@ pipeline {
     agent any
 
     tools {
-        nodejs 'node-v22'
+        nodejs 'node-v26'
     }
     environment{
         DH_IMAGE="reactjs-special"
