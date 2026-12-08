@@ -29,33 +29,42 @@ pipeline {
                 """
             }
         }
-        
-        stage('Download Trivy HTML Template') {
-            steps {
-                sh '''
-                    curl -sfL \
-                    https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl \
-                    -o trivy-html.tpl
-                '''
-            }
-        }
 
-        stage("Trivy Image Scan"){
-             // --exit-code 1 \
-            steps{
+        // stage('Download Trivy HTML Template') {
+        //     steps {
+        //         sh '''
+        //             curl -sfL \
+        //             https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl \
+        //             -o trivy-html.tpl
+        //         '''
+        //     }
+        // }
+
+        
+        stage("Trivy Image Scan") {
+            steps {
                 sh """
-                docker run --rm \
-                    -v /var/run/docker.sock:/var/run/docker.sock \
-                    -v trivy-cache:/root/.cache/ \
-                    ${TRIVY_IMAGE} image \
-                    --scanners vuln \
-                    --severity ${TRIVY_SEVERITY} \
-                    --ignore-unfixed \
-                    --format table \
-                    ${FULL_IMAGE}
+                    curl -sfL \
+                        https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl \
+                        -o trivy-html.tpl
+
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v trivy-cache:/root/.cache/ \
+                        -v "\$(pwd)":/workspace \
+                        -w /workspace \
+                        ${TRIVY_IMAGE} image \
+                        --scanners vuln \
+                        --severity ${TRIVY_SEVERITY} \
+                        --ignore-unfixed \
+                        --format template \
+                        --template @trivy-html.tpl \
+                        --output trivy-report.html \
+                        ${FULL_IMAGE}
                 """
             }
         }
+
 
         // stage("Trivy Reports"){
         //     steps{
