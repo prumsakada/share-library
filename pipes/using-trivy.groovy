@@ -29,16 +29,6 @@ pipeline {
                 """
             }
         }
-        
-        stage('Download Trivy HTML Template') {
-            steps {
-                sh '''
-                    curl -sfL \
-                    https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl \
-                    -o trivy-html.tpl
-                '''
-            }
-        }
 
         stage("Trivy Image Scan"){
              // --exit-code 1 \
