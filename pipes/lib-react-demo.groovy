@@ -92,7 +92,7 @@ pipeline {
                 }
         stage("Push"){
             steps{
-                withCredentials([usernamePassword(credentialsId: 'DOCKERHUB', passwordVariable: 'PASS', usernameVariable: 'NAME')]) {
+                withCredentials([usernamePassword(credentialsId: 'DH_CREDENIAL', passwordVariable: 'PASS', usernameVariable: 'NAME')]) {
                 sh """
                     docker tag ${FULL_IMAGE} ${NAME}/${FULL_IMAGE}
                     docker login -u ${NAME} -p ${PASS}
