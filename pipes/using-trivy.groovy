@@ -1,0 +1,74 @@
+@Library("my-shared-lib@main") _
+pipeline {
+    agent any
+
+    tools {
+        nodejs 'node-v22'
+    }
+    environment{
+        DH_IMAGE="reactjs-special"
+        TAG="v1.0.${env.BUILD_NUMBER}"
+        FULL_IMAGE="${DH_IMAGE}:${TAG}"
+
+        // trivy scan configuration 
+        TRIVY_IMAGE="aquasec/trivy:latest"
+        TRIVY_SEVERITY="CRITICAL,HIGH"
+    }
+
+ 
+    stages {
+        stage('Git Checkout') {
+            steps {
+                git 'https://github.com/keoKAY/reactjs-devop8-template.git'
+            }
+        }
+        stage("Build Docker Image"){
+            steps{
+                sh """
+                    docker build -t ${FULL_IMAGE} -f prod.Dockerfile . 
+                """
+            }
+        }
+
+        stage("Trivy Image Scan"){
+            steps{
+                sh """
+                docker run --rm \
+                    -v /var/run/docker.sock:/var/run/docker.sock \
+                    -v trivy-cache:/root/.cache/ \
+                    ${TRIVY_IMAGE} image \
+                    --scanners vuln \
+                    --severity ${TRIVY_SEVERITY} \
+                    --ignore-unfixed \
+                    --exit-code 1 \
+                    --format table \
+                    ${FULL_IMAGE}
+                """
+            }
+        }
+
+        stage("Trivy Reports"){
+            steps{
+                sh """
+                docker run --rm \
+                    -v /var/run/docker.sock:/var/run/docker.sock \
+                    -v trivy-cache:/root/.cache/ \
+                    -v "\$PWD:/workspace" \
+                    -w /workspace \
+                    ${TRIVY_IMAGE} image \
+                    --scanners vuln \
+                    --severity ${TRIVY_SEVERITY} \
+                    --ignore-unfixed \
+                    --format json \
+                    --output trivy-report.json \
+                    ${FULL_IMAGE}
+
+                """
+                 archiveArtifacts(
+                    artifacts: 'trivy-report.json',
+                    allowEmptyArchive: false
+                )
+            }
+        }
+    }
+}
