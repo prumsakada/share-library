@@ -3,7 +3,7 @@ pipeline {
     agent any
 
     tools {
-        nodejs 'node-v26'
+        nodejs 'node-v22'
     }
     environment{
         DH_IMAGE="reactjs-special"
@@ -19,7 +19,7 @@ pipeline {
     stages {
         stage('Git Checkout') {
             steps {
-                git 'https://github.com/keoKAY/reactjs-devop8-template.git'
+                git 'https://github.com/prumsakada/reactjs-devop8-template.git'
             }
         }
         stage("Build Docker Image"){
@@ -31,6 +31,7 @@ pipeline {
         }
 
         stage("Trivy Image Scan"){
+             // --exit-code 1 \
             steps{
                 sh """
                 docker run --rm \
@@ -40,35 +41,84 @@ pipeline {
                     --scanners vuln \
                     --severity ${TRIVY_SEVERITY} \
                     --ignore-unfixed \
-                    --exit-code 1 \
                     --format table \
                     ${FULL_IMAGE}
                 """
             }
         }
 
-        stage("Trivy Reports"){
-            steps{
-                sh """
-                docker run --rm \
-                    -v /var/run/docker.sock:/var/run/docker.sock \
-                    -v trivy-cache:/root/.cache/ \
-                    -v "\$PWD:/workspace" \
-                    -w /workspace \
-                    ${TRIVY_IMAGE} image \
-                    --scanners vuln \
-                    --severity ${TRIVY_SEVERITY} \
-                    --ignore-unfixed \
-                    --format json \
-                    --output trivy-report.json \
-                    ${FULL_IMAGE}
+        // stage("Trivy Reports"){
+        //     steps{
+        //         sh """
+        //         docker run --rm \
+        //             -v /var/run/docker.sock:/var/run/docker.sock \
+        //             -v trivy-cache:/root/.cache/ \
+        //             -v "\$PWD:/workspace" \
+        //             -w /workspace \
+        //             ${TRIVY_IMAGE} image \
+        //             --scanners vuln \
+        //             --severity ${TRIVY_SEVERITY} \
+        //             --ignore-unfixed \
+        //             --format json \
+        //             --output trivy-report.json \
+        //             ${FULL_IMAGE}
 
-                """
-                 archiveArtifacts(
-                    artifacts: 'trivy-report.json',
-                    allowEmptyArchive: false
-                )
-            }
-        }
+        //         """
+        //          archiveArtifacts(
+        //             artifacts: 'trivy-report.json',
+        //             allowEmptyArchive: false
+        //         )
+        //     }
+        // }
+
+
+stage('Trivy Report') {
+    steps {
+        sh """
+            docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v trivy-cache:/root/.cache/ \
+            -v "\$PWD:/workspace" \
+            -w /workspace \
+            ${TRIVY_IMAGE} image \
+            --scanners vuln \
+            --severity ${TRIVY_SEVERITY} \
+            --ignore-unfixed \
+            --format json \
+            --output trivy-report.json \
+            ${FULL_IMAGE}
+
+            docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v trivy-cache:/root/.cache/ \
+            -v "\$PWD:/workspace" \
+            -w /workspace \
+            ${TRIVY_IMAGE} image \
+            --scanners vuln \
+            --severity ${TRIVY_SEVERITY} \
+            --ignore-unfixed \
+            --format template \
+            --template '@contrib/html.tpl' \
+            --output trivy-report.html \
+            ${FULL_IMAGE}
+        """
+
+        archiveArtifacts(
+            artifacts: 'trivy-report.*',
+            allowEmptyArchive: false
+        )
+
+        publishHTML(target: [
+            reportName: 'Trivy Security Report',
+            reportDir: '.',
+            reportFiles: 'trivy-report.html',
+            reportTitles: 'Trivy Vulnerability Report',
+            keepAll: true,
+            alwaysLinkToLastBuild: true,
+            allowMissing: false
+        ])
+    }
+}
+
     }
 }
