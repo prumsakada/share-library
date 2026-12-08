@@ -15,7 +15,7 @@ pipeline {
     stages {
         stage('Git Checkout') {
             steps {
-                git 'https://github.com/keoKAY/reactjs-devop8-template.git'
+                git 'https://github.com/prumsakada/reactjs-devop8-template.git'
             }
         }
 
