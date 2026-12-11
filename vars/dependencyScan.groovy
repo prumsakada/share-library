@@ -1,0 +1,56 @@
+
+// Function used for checking the project dependencies 
+
+def call(Map config = [:]){
+    def projectName = config.name ?: 'Application'
+    def scanPath = config.scanPath ?: '.' // current directory 
+    def reportDir= config.reportDir ? 'dependency-check-report'
+    
+    // failOnCritical 
+    // failOnHigh 
+    def failOnCirtical = 1 
+    def failOnHigh = 1
+
+    // Exclude vs Include 
+    // Exclude : files or directory that will be skipped when scan
+    def scanExcludes = config.scanExcludes ?: []
+    def excludeArguments = scanExcludes.collect {
+        "--exclude '${it}'"
+    }.join("\n")
+
+    script{
+            sh """
+            mkdir -p "${reportDir}"
+            """
+            dependencyCheck(
+                    nvdCredentialsId: "MY_KEY",
+                    additionalArguments: """
+                        --project "${projectName}"
+                        --scan "${scanPath}"
+                        --out "${reportDir}"
+                        --format XML
+                        --format HTML
+                        --prettyPrint
+                        --disableYarnAudit
+                        ${excludeArguments}
+                    """,
+                    odcInstallation: 'OWASP-Dependency-Check'
+                )
+
+               // Publish vulnerability results reports  
+
+             dependencyCheckPublisher(
+                    pattern: '**/dependency-check-report.xml',
+                    failedTotalCritical: failOnHigh,
+                    failedTotalHigh: failOnCritical, 
+                    stopBuild: false 
+                )
+            // Archive reports
+            // archiveArtifacts(
+            //     artifacts: 'dependency-check-report/*',
+            //     allowEmptyArchive: false
+            // )
+
+        echo 'Dependency-Check completed!'
+    }
+}

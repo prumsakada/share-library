@@ -72,53 +72,47 @@ pipeline {
         // }
 
 
-stage('Trivy Report') {
-    steps {
-        sh """
-            docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -v trivy-cache:/root/.cache/ \
-            -v "\$PWD:/workspace" \
-            -w /workspace \
-            ${TRIVY_IMAGE} image \
-            --scanners vuln \
-            --severity ${TRIVY_SEVERITY} \
-            --ignore-unfixed \
-            --format json \
-            --output trivy-report.json \
-            ${FULL_IMAGE}
+        stage('Trivy Report') {
+            steps {
+                sh """
+                    docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        -v trivy-cache:/root/.cache/ \
+                        -v "\$PWD:/workspace" \
+                        -w /workspace \
+                        ${TRIVY_IMAGE} image \
+                        --scanners vuln \
+                        --severity ${TRIVY_SEVERITY} \
+                        --ignore-unfixed \
+                        --format json \
+                        --output trivy-report.json \
+                        ${FULL_IMAGE}
 
-            docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -v trivy-cache:/root/.cache/ \
-            -v "\$PWD:/workspace" \
-            -w /workspace \
-            ${TRIVY_IMAGE} image \
-            --scanners vuln \
-            --severity ${TRIVY_SEVERITY} \
-            --ignore-unfixed \
-            --format template \
-            --template '@contrib/html.tpl' \
-            --output trivy-report.html \
-            ${FULL_IMAGE}
-        """
+                    docker run --rm \
+                        -v "\$PWD:/workspace" \
+                        -w /workspace \
+                        ${TRIVY_IMAGE} convert \
+                        --format template \
+                        --template '@/contrib/html.tpl' \
+                        --output trivy-report.html \
+                        trivy-report.json
+                """
 
-        archiveArtifacts(
-            artifacts: 'trivy-report.*',
-            allowEmptyArchive: false
-        )
+                archiveArtifacts(
+                    artifacts: 'trivy-report.*',
+                    allowEmptyArchive: false
+                )
 
-        publishHTML(target: [
-            reportName: 'Trivy Security Report',
-            reportDir: '.',
-            reportFiles: 'trivy-report.html',
-            reportTitles: 'Trivy Vulnerability Report',
-            keepAll: true,
-            alwaysLinkToLastBuild: true,
-            allowMissing: false
-        ])
-    }
-}
-
+                publishHTML(target: [
+                    reportName: 'Trivy Security Report',
+                    reportDir: '.',
+                    reportFiles: 'trivy-report.html',
+                    reportTitles: 'Trivy Vulnerability Report',
+                    keepAll: true,
+                    alwaysLinkToLastBuild: true,
+                    allowMissing: false
+                ])
+            }
+        }
     }
 }
