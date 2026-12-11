@@ -4,7 +4,7 @@
 def call(Map config = [:]){
     def projectName = config.name ?: 'Application'
     def scanPath = config.scanPath ?: '.' // current directory 
-    def reportDir= config.reportDir ? 'dependency-check-report'
+    def reportDir= config.reportDir ?: 'dependency-check-report'
     
     // failOnCritical 
     // failOnHigh 
