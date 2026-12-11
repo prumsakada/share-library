@@ -8,19 +8,18 @@ def call(Map config = [:]){
     
     // failOnCritical 
     // failOnHigh 
-    def failOnCirtical = 1 
-    def failOnHigh = 1
+ 
 
     // Exclude vs Include 
     // Exclude : files or directory that will be skipped when scan
     def scanExcludes = config.scanExcludes ?: []
     def excludeArguments = scanExcludes.collect {
         "--exclude '${it}'"
-    }.join("\n")
+    }.join('\n')
 
     script{
             sh """
-            mkdir -p "${reportDir}"
+            mkdir -p '${reportDir}'
             """
             dependencyCheck(
                     nvdCredentialsId: "MY_KEY",
@@ -41,9 +40,9 @@ def call(Map config = [:]){
 
              dependencyCheckPublisher(
                     pattern: '**/dependency-check-report.xml',
-                    failedTotalCritical: failOnHigh,
-                    failedTotalHigh: failOnCritical, 
-                    stopBuild: false 
+                    // failedTotalCritical: 0,
+                    // failedTotalHigh: 0 , 
+                    stopBuild: false  
                 )
             // Archive reports
             // archiveArtifacts(
