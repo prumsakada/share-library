@@ -20,7 +20,8 @@ pipeline {
         }
         stage("Install Dependencies "){
             steps{
-                sh "npm ci" // clean install  
+                sh """
+                npm ci""" // clean install  
             }
         }
         stage("OWSAP Dependency Check"){
