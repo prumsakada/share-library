@@ -10,6 +10,7 @@ pipeline {
         TAG="v1.0.${env.BUILD_NUMBER}"
         FULL_IMAGE="${DH_IMAGE}:${TAG}"
     }
+    
 
     stages {
         stage('Git Checkout') {
@@ -22,10 +23,14 @@ pipeline {
                 sh "npm ci" // clean install  
             }
         }
+
+    
+
         stage("OWSAP Dependency Check"){
             steps{
             
                 script{
+                    
                     dependencyScan(
                         name: "${env.JOB_NAME}", 
                         scanPath: '.', 
